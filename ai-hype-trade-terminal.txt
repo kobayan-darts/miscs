@@ -1,0 +1,1560 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HYPER-AGI QUANTUM TRADE OS v9.4 [MULTI-AGENT SWARM]</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700;800&display=swap');
+
+    :root {
+      --bg-base: #04070d;
+      --bg-panel: rgba(9, 15, 28, 0.88);
+      --border-dim: rgba(56, 189, 248, 0.18);
+      --neon-green: #00ff9d;
+      --neon-cyan: #00d4ff;
+      --neon-pink: #ff2a85;
+      --neon-amber: #ffb800;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg-base);
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(0, 212, 255, 0.08), transparent 35%),
+        radial-gradient(circle at 85% 90%, rgba(0, 255, 157, 0.07), transparent 40%),
+        linear-gradient(rgba(0, 212, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 212, 255, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+      color: #e2e8f0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-dim);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 0 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .panel-pulse-green {
+      border-color: rgba(0, 255, 157, 0.75) !important;
+      box-shadow: 0 0 28px rgba(0, 255, 157, 0.28), inset 0 0 14px rgba(0, 255, 157, 0.12) !important;
+    }
+
+    .panel-pulse-cyan {
+      border-color: rgba(0, 212, 255, 0.75) !important;
+      box-shadow: 0 0 28px rgba(0, 212, 255, 0.25), inset 0 0 14px rgba(0, 212, 255, 0.1) !important;
+    }
+
+    /* Subtle CRT scanline overlay */
+    .scanlines {
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0) 0px,
+        rgba(255, 255, 255, 0) 2px,
+        rgba(0, 0, 0, 0.12) 3px,
+        rgba(0, 0, 0, 0.12) 4px
+      );
+      opacity: 0.35;
+    }
+
+    @keyframes flashUp {
+      0% { background-color: rgba(0, 255, 157, 0.38); color: #ffffff; }
+      100% { background-color: transparent; }
+    }
+
+    @keyframes flashDown {
+      0% { background-color: rgba(255, 42, 133, 0.36); color: #ffffff; }
+      100% { background-color: transparent; }
+    }
+
+    .flash-up {
+      animation: flashUp 0.45s ease-out;
+    }
+
+    .flash-down {
+      animation: flashDown 0.45s ease-out;
+    }
+
+    @keyframes tickerScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    .ticker-track {
+      display: flex;
+      width: max-content;
+      animation: tickerScroll 28s linear infinite;
+    }
+
+    .ticker-track.paused {
+      animation-play-state: paused;
+    }
+
+    .glow-text-green {
+      text-shadow: 0 0 12px rgba(0, 255, 157, 0.65);
+    }
+
+    .glow-text-cyan {
+      text-shadow: 0 0 12px rgba(0, 212, 255, 0.65);
+    }
+
+    .glow-text-pink {
+      text-shadow: 0 0 12px rgba(255, 42, 133, 0.65);
+    }
+
+    /* Custom slim scrollbar */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(56, 189, 248, 0.35);
+      border-radius: 999px;
+    }
+
+    /* X-ray / Reality reveal badge */
+    .xray-badge {
+      display: none;
+    }
+    body.xray-mode .xray-badge {
+      display: inline-flex;
+    }
+    body.xray-mode .panel {
+      border-style: dashed;
+      border-color: rgba(255, 184, 0, 0.55);
+    }
+
+    @keyframes pumpShake {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-2px, 1px); }
+      40% { transform: translate(2px, -1px); }
+      60% { transform: translate(-1px, -1px); }
+      80% { transform: translate(1px, 1px); }
+    }
+
+    .pump-shake {
+      animation: pumpShake 0.25s linear 2;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-cyan-500/30 selection:text-cyan-200">
+  <div class="scanlines"></div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <!-- Top Scrolling Ticker Bar -->
+  <div class="w-full bg-slate-950/90 border-b border-cyan-500/20 overflow-hidden py-1.5 relative z-20">
+    <div id="ticker-track" class="ticker-track gap-6 px-4 text-xs mono"></div>
+  </div>
+
+  <!-- Top Control & Brand Header -->
+  <header class="w-full px-3 sm:px-4 py-2.5 border-b border-cyan-500/20 bg-slate-950/80 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-2.5">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5">
+        <div class="relative flex h-3 w-3">
+          <span id="live-ping" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+          <span id="live-dot" class="relative inline-flex rounded-full h-3 w-3 bg-emerald-400"></span>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-extrabold tracking-wider text-white mono">
+              HYPER-AGI <span class="text-cyan-400 glow-text-cyan">QUANTUM TRADE</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 ml-1">v9.4 SWARM</span>
+            </h1>
+          </div>
+          <p id="header-subtitle" class="text-[11px] text-slate-400 mono">AUTONOMOUS 6-AGENT NEURAL ARBITRAGE ENGINE • ZERO-LATENCY EXECUTION</p>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <!-- Intensity Preset -->
+        <div class="inline-flex rounded-lg bg-slate-900/90 border border-slate-700/80 p-0.5 text-[11px] mono" role="group" aria-label="演出強度">
+          <button type="button" data-mode="normal" class="mode-btn px-2 py-1 rounded-md text-slate-300 hover:text-white transition">通常</button>
+          <button type="button" data-mode="hype" class="mode-btn px-2 py-1 rounded-md bg-cyan-500/25 text-cyan-200 border border-cyan-400/40 font-bold transition">爆益</button>
+          <button type="button" data-mode="overdrive" class="mode-btn px-2 py-1 rounded-md text-slate-300 hover:text-white transition">極限</button>
+        </div>
+
+        <!-- Mega Pump Button -->
+        <button id="btn-pump" type="button" class="px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-extrabold text-xs mono shadow-lg shadow-emerald-500/25 active:scale-95 transition flex items-center gap-1.5">
+          <span>⚡</span>
+          <span>AI一斉エントリー</span>
+        </button>
+
+        <!-- Reality Check / X-Ray Toggle -->
+        <button id="btn-xray" type="button" class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-400/40 font-bold text-xs mono active:scale-95 transition flex items-center gap-1.5">
+          <span>🕵️</span>
+          <span id="xray-label">種明かし: OFF</span>
+        </button>
+
+        <!-- Sound Toggle -->
+        <button id="btn-sound" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs mono transition" title="効果音のON/OFF">
+          🔇 音OFF
+        </button>
+
+        <!-- Pause Toggle -->
+        <button id="btn-pause" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs mono transition">
+          ⏸ 停止
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- X-Ray Banner (visible only in Reality Check mode) -->
+  <div id="xray-banner" class="hidden w-full bg-amber-500/15 border-b border-amber-400/40 px-4 py-2 text-center text-xs mono text-amber-200 z-20">
+    🕵️ <strong>種明かしモード作動中：</strong> 外部API接続 0件・AI推論 0回・実際の取引 0円。すべてブラウザ内の <code class="bg-slate-900/80 px-1.5 py-0.5 rounded text-amber-300">Math.random()</code> と CSS アニメーションだけで「それっぽくピカピカ」演出しています。
+  </div>
+
+  <!-- KPI Summary Strip -->
+  <section class="w-full max-w-[1600px] mx-auto px-3 sm:px-4 pt-3">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+      <!-- Total Portfolio -->
+      <div id="kpi-equity-card" class="panel rounded-xl p-3 relative overflow-hidden">
+        <div class="flex items-center justify-between text-[11px] text-slate-400 mono">
+          <span>TOTAL AI EQUITY (USD)</span>
+          <span class="xray-badge text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/40">乱数加算中</span>
+        </div>
+        <div id="kpi-equity" class="text-xl sm:text-2xl font-extrabold text-emerald-400 glow-text-green mono mt-1">$1,428,940.52</div>
+        <div class="flex items-center justify-between mt-1 text-xs mono">
+          <span id="kpi-pnl" class="text-emerald-300 font-bold">+$428,940.52 (+42.89%)</span>
+          <span class="text-[10px] text-slate-500">24H SIM</span>
+        </div>
+      </div>
+
+      <!-- Win Rate & Sharpe -->
+      <div class="panel rounded-xl p-3 relative overflow-hidden">
+        <div class="flex items-center justify-between text-[11px] text-slate-400 mono">
+          <span>NEURAL WIN RATE</span>
+          <span class="xray-badge text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/40">98%付近に固定</span>
+        </div>
+        <div class="flex items-baseline gap-2 mt-1">
+          <span id="kpi-winrate" class="text-xl sm:text-2xl font-extrabold text-cyan-300 glow-text-cyan mono">98.74%</span>
+          <span id="kpi-trades" class="text-xs text-slate-400 mono">1,284 TRADES</span>
+        </div>
+        <div class="w-full bg-slate-800/80 h-1.5 rounded-full mt-2 overflow-hidden">
+          <div id="kpi-winbar" class="h-full bg-gradient-to-r from-cyan-400 to-emerald-400 rounded-full transition-all duration-300" style="width: 98.7%"></div>
+        </div>
+      </div>
+
+      <!-- Swarm Consensus -->
+      <div class="panel rounded-xl p-3 relative overflow-hidden">
+        <div class="flex items-center justify-between text-[11px] text-slate-400 mono">
+          <span>SWARM CONSENSUS</span>
+          <span class="xray-badge text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/40">演出用ダミー</span>
+        </div>
+        <div class="flex items-baseline justify-between mt-1">
+          <span id="kpi-signal" class="text-xl sm:text-2xl font-extrabold text-emerald-400 glow-text-green mono">STRONG BUY</span>
+          <span id="kpi-confidence" class="text-xs font-bold text-cyan-300 mono">99.4%</span>
+        </div>
+        <div class="flex items-center justify-between mt-1 text-[11px] text-slate-400 mono">
+          <span>ACTIVE AGENTS: <strong class="text-emerald-400">6/6</strong></span>
+          <span id="kpi-tps">482 OPS/SEC</span>
+        </div>
+      </div>
+
+      <!-- Quantum Latency / GPU Load -->
+      <div class="panel rounded-xl p-3 relative overflow-hidden">
+        <div class="flex items-center justify-between text-[11px] text-slate-400 mono">
+          <span>QUANTUM LATENCY / GPU</span>
+          <span class="xray-badge text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/40">GPU未使用</span>
+        </div>
+        <div class="flex items-baseline justify-between mt-1">
+          <span id="kpi-latency" class="text-xl sm:text-2xl font-extrabold text-fuchsia-400 glow-text-pink mono">0.004 ms</span>
+          <span id="kpi-gpu" class="text-xs font-bold text-amber-300 mono">H200 × 64 (94%)</span>
+        </div>
+        <div class="flex items-center gap-1 mt-2" id="gpu-bars">
+          <!-- filled by JS -->
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main 3-Column Command Center -->
+  <main id="main-grid" class="flex-1 w-full max-w-[1600px] mx-auto px-3 sm:px-4 py-3 grid grid-cols-1 lg:grid-cols-12 gap-3">
+
+    <!-- Left Column: Watchlist & Order Book (3 cols on lg) -->
+    <div class="lg:col-span-3 flex flex-col gap-3">
+      <!-- Watchlist -->
+      <div class="panel rounded-xl p-3 flex flex-col">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-xs font-bold tracking-wider text-cyan-300 mono uppercase flex items-center gap-1.5">
+            <span class="h-2 w-2 rounded-full bg-cyan-400"></span> AI TARGET WATCHLIST
+          </h2>
+          <span class="xray-badge text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/40">架空銘柄</span>
+        </div>
+        <div id="watchlist" class="flex flex-col gap-1.5"></div>
+      </div>
+
+      <!-- Flashing Order Book -->
+      <div class="panel rounded-xl p-3 flex-1 flex flex-col min-h-[260px]">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-xs font-bold tracking-wider text-cyan-300 mono uppercase flex items-center gap-1.5">
+            <span class="h-2 w-2 rounded-full bg-emerald-400"></span> L2 DARK-POOL ORDER BOOK
+          </h2>
+          <span id="ob-symbol" class="text-[11px] font-bold text-slate-400 mono">NVDA-X</span>
+        </div>
+        <div class="grid grid-cols-3 text-[10px] text-slate-500 mono pb-1 border-b border-slate-800">
+          <span>PRICE</span>
+          <span class="text-right">SIZE</span>
+          <span class="text-right">AI DEPTH</span>
+        </div>
+        <div id="orderbook-asks" class="flex flex-col gap-0.5 my-1 text-[11px] mono"></div>
+        <div id="orderbook-spread" class="py-1 my-0.5 text-center text-xs font-extrabold mono bg-slate-900/90 border-y border-cyan-500/20 text-emerald-400">
+          $842.50 ▲ SPREAD 0.01
+        </div>
+        <div id="orderbook-bids" class="flex flex-col gap-0.5 my-1 text-[11px] mono"></div>
+      </div>
+    </div>
+
+    <!-- Center Column: Glowing Chart + Execution Tape (5 cols on lg) -->
+    <div class="lg:col-span-5 flex flex-col gap-3">
+      <!-- Live Candlestick Chart Panel -->
+      <div id="chart-panel" class="panel rounded-xl p-3 flex flex-col">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div>
+            <div class="flex items-center gap-2">
+              <span id="chart-symbol" class="text-lg font-extrabold text-white mono">NVDA-X</span>
+              <span id="chart-name" class="text-xs text-slate-400">Neural Dynamics Perpetual</span>
+              <span class="xray-badge text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/40">ランダムウォーク</span>
+            </div>
+            <div class="flex items-baseline gap-2.5 mt-0.5">
+              <span id="chart-price" class="text-2xl font-extrabold text-emerald-400 glow-text-green mono">$842.50</span>
+              <span id="chart-change" class="text-xs font-bold text-emerald-300 mono">+14.82% (+$108.74)</span>
+            </div>
+          </div>
+          <!-- Timeframe / Speed Selector -->
+          <div class="flex items-center gap-1 bg-slate-900/80 border border-slate-700/80 rounded-lg p-0.5 text-[11px] mono">
+            <button type="button" data-tf="1S" class="tf-btn px-2 py-1 rounded bg-cyan-500/25 text-cyan-200 font-bold">1S</button>
+            <button type="button" data-tf="5S" class="tf-btn px-2 py-1 rounded text-slate-400 hover:text-white">5S</button>
+            <button type="button" data-tf="1M" class="tf-btn px-2 py-1 rounded text-slate-400 hover:text-white">1M</button>
+            <button type="button" data-tf="Q" class="tf-btn px-2 py-1 rounded text-slate-400 hover:text-white">QUANTUM</button>
+          </div>
+        </div>
+
+        <!-- Chart Canvas Wrapper -->
+        <div class="relative w-full h-72 sm:h-80 rounded-lg bg-slate-950/90 border border-slate-800/90 overflow-hidden">
+          <canvas id="price-chart" class="w-full h-full block"></canvas>
+          <!-- Overlay Legend -->
+          <div class="absolute top-2 left-2.5 flex flex-wrap items-center gap-3 text-[10px] mono pointer-events-none">
+            <span class="text-cyan-300">● EMA-9</span>
+            <span class="text-fuchsia-400">● QUANTUM-BAND</span>
+            <span class="text-emerald-400">▲ AI LONG</span>
+            <span class="text-pink-400">▼ AI SHORT</span>
+          </div>
+          <!-- Live Signal Badge -->
+          <div id="chart-signal-pill" class="absolute top-2 right-16 px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-[10px] font-bold mono pointer-events-none">
+            AI PREDICTION: +3.8% ▲
+          </div>
+        </div>
+
+        <!-- Bottom Fake Technical Indicators -->
+        <div class="grid grid-cols-4 gap-2 mt-2.5 text-[11px] mono">
+          <div class="bg-slate-900/70 border border-slate-800 rounded-lg px-2 py-1.5">
+            <div class="text-[10px] text-slate-500">RSI (14)</div>
+            <div id="ind-rsi" class="text-cyan-300 font-bold">74.2</div>
+          </div>
+          <div class="bg-slate-900/70 border border-slate-800 rounded-lg px-2 py-1.5">
+            <div class="text-[10px] text-slate-500">ALPHA SCORE</div>
+            <div id="ind-alpha" class="text-emerald-400 font-bold">+9.84σ</div>
+          </div>
+          <div class="bg-slate-900/70 border border-slate-800 rounded-lg px-2 py-1.5">
+            <div class="text-[10px] text-slate-500">LEVERAGE</div>
+            <div id="ind-lev" class="text-amber-300 font-bold">125x AUTO</div>
+          </div>
+          <div class="bg-slate-900/70 border border-slate-800 rounded-lg px-2 py-1.5">
+            <div class="text-[10px] text-slate-500">SENTIMENT</div>
+            <div id="ind-sent" class="text-fuchsia-300 font-bold">HYPER-BULL</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent AI Executions Tape -->
+      <div class="panel rounded-xl p-3 flex-1 flex flex-col min-h-[210px]">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-xs font-bold tracking-wider text-emerald-300 mono uppercase flex items-center gap-1.5">
+            <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span> AUTONOMOUS EXECUTION TAPE
+          </h2>
+          <span class="text-[10px] text-slate-400 mono">HIGH-FREQUENCY SIM</span>
+        </div>
+        <div class="grid grid-cols-5 text-[10px] text-slate-500 mono pb-1 border-b border-slate-800">
+          <span>TIME</span>
+          <span>AGENT</span>
+          <span>SIDE</span>
+          <span class="text-right">PRICE</span>
+          <span class="text-right">SIM PnL</span>
+        </div>
+        <div id="execution-tape" class="flex-1 overflow-y-auto max-h-44 flex flex-col gap-1 mt-1 text-[11px] mono"></div>
+      </div>
+    </div>
+
+    <!-- Right Column: Multi-Agent Swarm Network & Thought Stream (4 cols on lg) -->
+    <div class="lg:col-span-4 flex flex-col gap-3">
+      <!-- Multi-Agent Neural Mesh Visualizer -->
+      <div id="swarm-panel" class="panel rounded-xl p-3 flex flex-col">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-xs font-bold tracking-wider text-fuchsia-300 mono uppercase flex items-center gap-1.5">
+            <span class="h-2 w-2 rounded-full bg-fuchsia-400 animate-ping"></span> MULTI-AGENT SWARM TOPOLOGY
+          </h2>
+          <span class="xray-badge text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/40">線の上を点が動くだけ</span>
+        </div>
+        <div class="relative w-full h-56 rounded-lg bg-slate-950/90 border border-slate-800/90 overflow-hidden">
+          <canvas id="swarm-canvas" class="w-full h-full block"></canvas>
+        </div>
+        <div class="text-[10px] text-slate-400 mono mt-1 text-right">
+          ※ ノードまたはカードをクリックして強制ピング送信
+        </div>
+
+        <!-- 6 Agent Status Cards -->
+        <div id="agent-cards" class="grid grid-cols-2 gap-1.5 mt-2.5"></div>
+      </div>
+
+      <!-- Multi-Agent Live Reasoning / Thought Stream -->
+      <div class="panel rounded-xl p-3 flex-1 flex flex-col min-h-[240px]">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-xs font-bold tracking-wider text-cyan-300 mono uppercase flex items-center gap-1.5">
+            <span class="h-2 w-2 rounded-full bg-cyan-400 animate-pulse"></span> AGENT NEURAL THOUGHT STREAM
+          </h2>
+          <button id="btn-clear-log" type="button" class="text-[10px] text-slate-400 hover:text-cyan-300 mono px-1.5 py-0.5 rounded border border-slate-700/80 hover:border-cyan-500/40 transition">
+            CLEAR
+          </button>
+        </div>
+        <div id="agent-log" class="flex-1 overflow-y-auto max-h-60 bg-slate-950/85 border border-slate-800/90 rounded-lg p-2.5 flex flex-col gap-1.5 text-[11px] mono leading-relaxed"></div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ==========================================
+      // 1. STATE & CONFIGURATION
+      // ==========================================
+      const TICKERS = [
+        { symbol: 'NVDA-X', name: 'Neural Dynamics Perpetual', price: 842.50, basePrice: 733.76, vol: 2.8, candles: [], signals: [] },
+        { symbol: 'AGI-USD', name: 'Singularity Index Synth', price: 4210.80, basePrice: 3620.00, vol: 12.5, candles: [], signals: [] },
+        { symbol: 'QUANT-AI', name: 'Quantum Alpha Matrix', price: 189.40, basePrice: 162.10, vol: 0.95, candles: [], signals: [] },
+        { symbol: 'BTC-SYNTH', name: 'Hyper-Bitcoin Oracle', price: 118420.00, basePrice: 109800.00, vol: 240.0, candles: [], signals: [] },
+        { symbol: 'MEME-GPT', name: 'Viral Hype Token 9000', price: 14.88, basePrice: 9.20, vol: 0.24, candles: [], signals: [] }
+      ];
+
+      const AGENTS = [
+        { id: 'scout', name: 'ALPHA-SCOUT', role: 'SNS Sentiment', realRole: '配列コピペ担当', color: '#00d4ff', status: 'SCANNING', load: 88, pulse: 0 },
+        { id: 'oracle', name: 'MACRO-ORACLE', role: 'News & Fed AI', realRole: '適当な単語結合', color: '#a855f7', status: 'INFERENCING', load: 92, pulse: 0 },
+        { id: 'whale', name: 'WHALE-HUNTER', role: 'Dark Pool Radar', realRole: '乱数ジェネレータ', color: '#00ff9d', status: 'TRACKING', load: 95, pulse: 0 },
+        { id: 'quant', name: 'QUANT-MATRIX', role: 'Monte Carlo v9', realRole: '計算していない', color: '#ffb800', status: 'OPTIMIZING', load: 99, pulse: 0 },
+        { id: 'risk', name: 'RISK-GUARDIAN', role: '0% Drawdown', realRole: '常にOKを返す', color: '#38bdf8', status: 'SHIELDING', load: 74, pulse: 0 },
+        { id: 'sniper', name: 'EXEC-SNIPER', role: '0.003ms Router', realRole: 'DOM書き換え係', color: '#ff2a85', status: 'EXECUTING', load: 97, pulse: 0 }
+      ];
+
+      const HYPE_LOGS = [
+        { agent: 'scout', msg: 'X/Twitter上で4.8σの超強気ダイバージェンスを検知。クジラ口座の感情スコア +99.2。' },
+        { agent: 'oracle', msg: 'FRB議長発言の音声波形を0.002msで量子解析完了。ハト派確率 98.4%と判定。' },
+        { agent: 'whale', msg: 'ダークプールに $42.8M の隠し買い板を発見。フロントランニング経路を計算中…' },
+        { agent: 'quant', msg: '100,000回のモンテカルロ・シミュレーション完了。最適レバレッジ 125x、期待シャープレシオ 16.4。' },
+        { agent: 'risk', msg: '量子ヘッジ・シールド展開済み。想定ドローダウン 0.001% 以下を確認。承認。' },
+        { agent: 'sniper', msg: 'マルチエージェント合意 (6/6) を受領。サブミリ秒ステルス約定を実行 ⚡' },
+        { agent: 'scout', msg: 'Reddit / Discord のミーム指数が臨界点突破。AGIトレンド係数を +2.4 倍にブースト。' },
+        { agent: 'quant', msg: '非線形フラクタル波動とフーリエ変換が完全一致。ゴールデンクロス予測 99.7%。' },
+        { agent: 'whale', msg: '機関投資家アルゴのストップ狩りを逆探知。カウンター・スナイプ準備完了。' },
+        { agent: 'oracle', msg: '衛星画像から半導体工場の稼働率をリアルタイム推定。目標株価を上方修正。' }
+      ];
+
+      const XRAY_LOGS = [
+        { agent: 'scout', msg: 'Math.random() で 0.84 を引いたので、とりあえず強気っぽいテキストを表示しました。' },
+        { agent: 'oracle', msg: 'ニュースもSNSも一切読んでいません。固定配列からランダムに1行選んでいるだけです。' },
+        { agent: 'whale', msg: 'ダークプールAPIには未接続です。板情報のバーの長さはランダムな幅で伸び縮みしています。' },
+        { agent: 'quant', msg: 'モンテカルロ法は実行していません。足し算と引き算だけでそれっぽいグラフを描画中。' },
+        { agent: 'risk', msg: '損失が出ない理由は、そもそもリアルマネーもデモ口座も存在しないからです。' },
+        { agent: 'sniper', msg: '約定ボタンを押したフリをして、画面左上の残高の数字にランダムな額を足しました。' },
+        { agent: 'scout', msg: 'CSSの box-shadow と animate-ping だけで「何かすごいAIが動いてる感」を演出中。' },
+        { agent: 'quant', msg: 'GPU H200 × 64 と書いてありますが、あなたのブラウザのJavaScriptが1スレッドで動いています。' }
+      ];
+
+      const MODE_CONFIG = {
+        normal: { tickMs: 650, logMs: 1800, packetSpeed: 0.018, bias: 0.56, label: '通常' },
+        hype: { tickMs: 300, logMs: 950, packetSpeed: 0.032, bias: 0.64, label: '爆益' },
+        overdrive: { tickMs: 120, logMs: 420, packetSpeed: 0.058, bias: 0.72, label: '極限' }
+      };
+
+      const state = {
+        selectedIdx: 0,
+        mode: 'hype',
+        timeframe: '1S',
+        paused: false,
+        xray: false,
+        sound: false,
+        equity: 1428940.52,
+        startEquity: 1000000.00,
+        trades: 1284,
+        winRate: 98.74,
+        selectedAgentId: null,
+        packets: [],
+        particles: [],
+        tickTimer: null,
+        logTimer: null,
+        rafId: null
+      };
+
+      // Web Audio API (synthesized futuristic blips)
+      let audioCtx = null;
+      function playBlip(freq, duration, type, vol) {
+        if (!state.sound) return;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type || 'sine';
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          gain.gain.setValueAtTime(vol || 0.03, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + (duration || 0.08));
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + (duration || 0.08));
+        } catch (e) {
+          // Ignore audio errors
+        }
+      }
+
+      // ==========================================
+      // 2. INITIALIZE SEED CANDLES
+      // ==========================================
+      function seedCandles() {
+        TICKERS.forEach((t) => {
+          t.candles = [];
+          t.signals = [];
+          let p = t.price * 0.94;
+          for (let i = 0; i < 48; i++) {
+            const open = p;
+            const drift = (Math.random() - 0.43) * t.vol * 1.4;
+            const close = Math.max(t.price * 0.5, open + drift);
+            const high = Math.max(open, close) + Math.random() * t.vol * 0.8;
+            const low = Math.min(open, close) - Math.random() * t.vol * 0.8;
+            const volume = 20 + Math.random() * 80;
+            t.candles.push({ open, high, low, close, volume });
+            if (i > 6 && Math.random() < 0.14) {
+              t.signals.push({ idx: i, type: close >= open ? 'BUY' : 'SELL', price: close });
+            }
+            p = close;
+          }
+          t.price = p;
+        });
+      }
+
+      // ==========================================
+      // 3. DOM REFERENCES
+      // ==========================================
+      const elTickerTrack = document.getElementById('ticker-track');
+      const elWatchlist = document.getElementById('watchlist');
+      const elObAsks = document.getElementById('orderbook-asks');
+      const elObBids = document.getElementById('orderbook-bids');
+      const elObSpread = document.getElementById('orderbook-spread');
+      const elObSymbol = document.getElementById('ob-symbol');
+      const elChartSymbol = document.getElementById('chart-symbol');
+      const elChartName = document.getElementById('chart-name');
+      const elChartPrice = document.getElementById('chart-price');
+      const elChartChange = document.getElementById('chart-change');
+      const elChartSignalPill = document.getElementById('chart-signal-pill');
+      const elChartPanel = document.getElementById('chart-panel');
+      const elSwarmPanel = document.getElementById('swarm-panel');
+      const elKpiEquity = document.getElementById('kpi-equity');
+      const elKpiEquityCard = document.getElementById('kpi-equity-card');
+      const elKpiPnl = document.getElementById('kpi-pnl');
+      const elKpiWinrate = document.getElementById('kpi-winrate');
+      const elKpiTrades = document.getElementById('kpi-trades');
+      const elKpiWinbar = document.getElementById('kpi-winbar');
+      const elKpiSignal = document.getElementById('kpi-signal');
+      const elKpiConfidence = document.getElementById('kpi-confidence');
+      const elKpiTps = document.getElementById('kpi-tps');
+      const elKpiLatency = document.getElementById('kpi-latency');
+      const elKpiGpu = document.getElementById('kpi-gpu');
+      const elGpuBars = document.getElementById('gpu-bars');
+      const elExecutionTape = document.getElementById('execution-tape');
+      const elAgentCards = document.getElementById('agent-cards');
+      const elAgentLog = document.getElementById('agent-log');
+      const elToastContainer = document.getElementById('toast-container');
+
+      const priceCanvas = document.getElementById('price-chart');
+      const priceCtx = priceCanvas.getContext('2d');
+      const swarmCanvas = document.getElementById('swarm-canvas');
+      const swarmCtx = swarmCanvas.getContext('2d');
+
+      // ==========================================
+      // 4. FORMATTING HELPERS
+      // ==========================================
+      function fmtMoney(n) {
+        return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      function nowTimeStr() {
+        const d = new Date();
+        return d.toTimeString().slice(0, 8) + '.' + String(d.getMilliseconds()).padStart(3, '0').slice(0, 2);
+      }
+
+      function showToast(title, body, tone) {
+        const toast = document.createElement('div');
+        const border = tone === 'amber'
+          ? 'border-amber-400/60 bg-slate-950/95 text-amber-200'
+          : 'border-emerald-400/60 bg-slate-950/95 text-emerald-200';
+        toast.className = `pointer-events-auto rounded-lg border px-3 py-2 shadow-xl mono text-xs transition-all duration-300 ${border}`;
+        toast.innerHTML = `<div class="font-extrabold">${title}</div><div class="text-[11px] text-slate-300 mt-0.5">${body}</div>`;
+        elToastContainer.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(8px)';
+          setTimeout(() => toast.remove(), 300);
+        }, 2600);
+      }
+
+      // ==========================================
+      // 5. RENDER UI COMPONENTS
+      // ==========================================
+      function renderTickerBar() {
+        const itemsHtml = TICKERS.map((t) => {
+          const diff = t.price - t.basePrice;
+          const pct = (diff / t.basePrice) * 100;
+          const up = diff >= 0;
+          return `
+            <span class="inline-flex items-center gap-2">
+              <strong class="text-white">${t.symbol}</strong>
+              <span class="${up ? 'text-emerald-400' : 'text-pink-400'}">${fmtMoney(t.price)}</span>
+              <span class="px-1 rounded text-[10px] ${up ? 'bg-emerald-500/15 text-emerald-300' : 'bg-pink-500/15 text-pink-300'}">${up ? '▲' : '▼'}${Math.abs(pct).toFixed(2)}%</span>
+            </span>
+          `;
+        }).join('<span class="text-slate-700">|</span>');
+        // Duplicate for seamless marquee
+        elTickerTrack.innerHTML = itemsHtml + '<span class="text-slate-700">|</span>' + itemsHtml;
+      }
+
+      function renderWatchlist(flashIndex, flashDir) {
+        elWatchlist.innerHTML = TICKERS.map((t, i) => {
+          const diff = t.price - t.basePrice;
+          const pct = (diff / t.basePrice) * 100;
+          const up = diff >= 0;
+          const active = i === state.selectedIdx;
+          const flashCls = i === flashIndex ? (flashDir > 0 ? 'flash-up' : 'flash-down') : '';
+          return `
+            <button type="button" data-idx="${i}" class="watch-item w-full text-left px-2.5 py-2 rounded-lg border transition flex items-center justify-between ${flashCls} ${
+              active
+                ? 'bg-cyan-500/15 border-cyan-400/60 shadow-inner shadow-cyan-500/10'
+                : 'bg-slate-900/60 border-slate-800/80 hover:border-slate-600'
+            }">
+              <div>
+                <div class="text-xs font-extrabold mono ${active ? 'text-cyan-200' : 'text-white'}">${t.symbol}</div>
+                <div class="text-[10px] text-slate-400 truncate max-w-[125px]">${t.name}</div>
+              </div>
+              <div class="text-right mono">
+                <div class="text-xs font-bold ${up ? 'text-emerald-400' : 'text-pink-400'}">${fmtMoney(t.price)}</div>
+                <div class="text-[10px] ${up ? 'text-emerald-300/90' : 'text-pink-300/90'}">${up ? '+' : ''}${pct.toFixed(2)}%</div>
+              </div>
+            </button>
+          `;
+        }).join('');
+      }
+
+      function renderOrderBook() {
+        const t = TICKERS[state.selectedIdx];
+        elObSymbol.textContent = t.symbol;
+        const step = Math.max(0.01, t.vol * 0.12);
+        let asksHtml = '';
+        for (let i = 5; i >= 1; i--) {
+          const price = t.price + i * step;
+          const size = (Math.random() * 85 + 5).toFixed(2);
+          const pct = Math.min(100, Math.round(Math.random() * 90 + 10));
+          asksHtml += `
+            <div class="grid grid-cols-3 relative px-1 py-0.5 rounded overflow-hidden">
+              <div class="absolute inset-y-0 right-0 bg-pink-500/15 transition-all duration-150" style="width:${pct}%"></div>
+              <span class="relative text-pink-400 font-bold">${price.toFixed(2)}</span>
+              <span class="relative text-right text-slate-300">${size}</span>
+              <span class="relative text-right text-slate-400">${(price * size / 1000).toFixed(1)}K</span>
+            </div>
+          `;
+        }
+        elObAsks.innerHTML = asksHtml;
+
+        elObSpread.textContent = `${fmtMoney(t.price)} ▲ SPREAD ${(step * 0.5).toFixed(2)}`;
+
+        let bidsHtml = '';
+        for (let i = 1; i <= 5; i++) {
+          const price = Math.max(0.01, t.price - i * step);
+          const size = (Math.random() * 95 + 10).toFixed(2);
+          const pct = Math.min(100, Math.round(Math.random() * 92 + 8));
+          bidsHtml += `
+            <div class="grid grid-cols-3 relative px-1 py-0.5 rounded overflow-hidden">
+              <div class="absolute inset-y-0 right-0 bg-emerald-500/15 transition-all duration-150" style="width:${pct}%"></div>
+              <span class="relative text-emerald-400 font-bold">${price.toFixed(2)}</span>
+              <span class="relative text-right text-slate-300">${size}</span>
+              <span class="relative text-right text-slate-400">${(price * size / 1000).toFixed(1)}K</span>
+            </div>
+          `;
+        }
+        elObBids.innerHTML = bidsHtml;
+      }
+
+      function renderAgentCards() {
+        elAgentCards.innerHTML = AGENTS.map((a) => {
+          const isSelected = state.selectedAgentId === a.id;
+          const roleText = state.xray ? a.realRole : a.role;
+          return `
+            <button type="button" data-agent="${a.id}" class="agent-card text-left p-2 rounded-lg border transition relative overflow-hidden ${
+              isSelected
+                ? 'bg-slate-800/95 border-cyan-400 shadow-md shadow-cyan-500/20'
+                : 'bg-slate-900/75 border-slate-800 hover:border-slate-600'
+            }">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[11px] font-extrabold mono truncate" style="color:${a.color}">${a.name}</span>
+                <span class="h-1.5 w-1.5 rounded-full animate-pulse" style="background:${a.color}"></span>
+              </div>
+              <div class="text-[10px] text-slate-400 truncate mt-0.5">${roleText}</div>
+              <div class="flex items-center justify-between mt-1.5 text-[9px] mono">
+                <span class="text-slate-300">${a.status}</span>
+                <span class="text-cyan-300">${a.load}%</span>
+              </div>
+              <div class="w-full h-1 bg-slate-800 rounded-full mt-1 overflow-hidden">
+                <div class="h-full rounded-full transition-all duration-300" style="width:${a.load}%; background:${a.color}"></div>
+              </div>
+            </button>
+          `;
+        }).join('');
+      }
+
+      function renderGpuBars() {
+        let html = '';
+        for (let i = 0; i < 16; i++) {
+          const h = Math.round(35 + Math.random() * 65);
+          const color = h > 85 ? 'bg-fuchsia-400' : h > 60 ? 'bg-cyan-400' : 'bg-emerald-400';
+          html += `<div class="flex-1 h-4 bg-slate-800/80 rounded-sm flex items-end overflow-hidden"><div class="w-full ${color} transition-all duration-200" style="height:${h}%"></div></div>`;
+        }
+        elGpuBars.innerHTML = html;
+      }
+
+      function updateChartHeader(flashDir) {
+        const t = TICKERS[state.selectedIdx];
+        const diff = t.price - t.basePrice;
+        const pct = (diff / t.basePrice) * 100;
+        const up = diff >= 0;
+        elChartSymbol.textContent = t.symbol;
+        elChartName.textContent = t.name;
+        elChartPrice.textContent = fmtMoney(t.price);
+        elChartPrice.className = `text-2xl font-extrabold mono ${up ? 'text-emerald-400 glow-text-green' : 'text-pink-400 glow-text-pink'}`;
+        if (flashDir) {
+          elChartPrice.classList.remove('flash-up', 'flash-down');
+          void elChartPrice.offsetWidth;
+          elChartPrice.classList.add(flashDir > 0 ? 'flash-up' : 'flash-down');
+        }
+        elChartChange.textContent = `${up ? '+' : ''}${pct.toFixed(2)}% (${up ? '+' : '-'}${fmtMoney(Math.abs(diff))})`;
+        elChartChange.className = `text-xs font-bold mono ${up ? 'text-emerald-300' : 'text-pink-300'}`;
+
+        const pred = (1.2 + Math.random() * 6.5).toFixed(1);
+        elChartSignalPill.textContent = state.xray
+          ? `演出用予測ラベル: +${pred}% ▲`
+          : `AI PREDICTION: +${pred}% ▲`;
+
+        document.getElementById('ind-rsi').textContent = (58 + Math.random() * 24).toFixed(1);
+        document.getElementById('ind-alpha').textContent = `+${(6.2 + Math.random() * 5.8).toFixed(2)}σ`;
+        document.getElementById('ind-lev').textContent = state.mode === 'overdrive' ? '500x QUANTUM' : '125x AUTO';
+        document.getElementById('ind-sent').textContent = state.xray ? 'FAKE-BULL' : 'HYPER-BULL';
+      }
+
+      function updateKPIs(pnlDelta) {
+        state.equity += pnlDelta;
+        const totalPnl = state.equity - state.startEquity;
+        const totalPct = (totalPnl / state.startEquity) * 100;
+        elKpiEquity.textContent = fmtMoney(state.equity);
+        elKpiPnl.textContent = `+${fmtMoney(totalPnl)} (+${totalPct.toFixed(2)}%)`;
+
+        state.trades += 1;
+        state.winRate = Math.min(99.91, Math.max(97.2, state.winRate + (Math.random() - 0.45) * 0.08));
+        elKpiWinrate.textContent = state.winRate.toFixed(2) + '%';
+        elKpiTrades.textContent = `${state.trades.toLocaleString()} TRADES`;
+        elKpiWinbar.style.width = `${state.winRate}%`;
+
+        const conf = (96.5 + Math.random() * 3.4).toFixed(1);
+        elKpiConfidence.textContent = conf + '%';
+        elKpiSignal.textContent = state.mode === 'overdrive' ? 'GOD-MODE BUY' : 'STRONG BUY';
+        const tps = state.mode === 'overdrive' ? Math.floor(1800 + Math.random() * 1400) : Math.floor(350 + Math.random() * 450);
+        elKpiTps.textContent = `${tps} OPS/SEC`;
+
+        elKpiLatency.textContent = `0.00${Math.floor(1 + Math.random() * 8)} ms`;
+        elKpiGpu.textContent = `H200 × 64 (${Math.floor(88 + Math.random() * 11)}%)`;
+        renderGpuBars();
+      }
+
+      function prependExecution(agent, side, price, pnl) {
+        const row = document.createElement('div');
+        const isBuy = side === 'LONG';
+        row.className = `grid grid-cols-5 items-center py-1 px-1 rounded bg-slate-900/60 border border-slate-800/60 ${isBuy ? 'flash-up' : 'flash-down'}`;
+        row.innerHTML = `
+          <span class="text-slate-400">${nowTimeStr()}</span>
+          <span class="truncate font-bold" style="color:${agent.color}">${agent.name.split('-')[0]}</span>
+          <span class="font-extrabold ${isBuy ? 'text-emerald-400' : 'text-cyan-300'}">${side}</span>
+          <span class="text-right text-slate-200">${price.toFixed(2)}</span>
+          <span class="text-right font-bold text-emerald-400">+${fmtMoney(pnl)}</span>
+        `;
+        elExecutionTape.prepend(row);
+        while (elExecutionTape.children.length > 18) {
+          elExecutionTape.lastElementChild.remove();
+        }
+      }
+
+      function appendAgentLog(agentId, customMsg) {
+        const pool = state.xray ? XRAY_LOGS : HYPE_LOGS;
+        let entry;
+        if (agentId && customMsg) {
+          entry = { agent: agentId, msg: customMsg };
+        } else {
+          entry = pool[Math.floor(Math.random() * pool.length)];
+        }
+        const agent = AGENTS.find((a) => a.id === entry.agent) || AGENTS[0];
+        agent.pulse = 1.0;
+
+        // Spawn swarm packet from this agent to orchestrator
+        spawnPacket(agent.id, 'center', agent.color);
+
+        const item = document.createElement('div');
+        item.className = 'p-1.5 rounded bg-slate-900/70 border-l-2 transition-all';
+        item.style.borderLeftColor = state.xray ? '#ffb800' : agent.color;
+        item.innerHTML = `
+          <div class="flex items-center justify-between text-[10px]">
+            <span class="font-extrabold" style="color:${state.xray ? '#ffb800' : agent.color}">[${agent.name}]</span>
+            <span class="text-slate-500">${nowTimeStr()}</span>
+          </div>
+          <div class="text-slate-200 mt-0.5">${entry.msg}</div>
+        `;
+        elAgentLog.prepend(item);
+        while (elAgentLog.children.length > 24) {
+          elAgentLog.lastElementChild.remove();
+        }
+      }
+
+      // ==========================================
+      // 6. CANVAS 1: GLOWING CANDLESTICK CHART
+      // ==========================================
+      function resizeCanvases() {
+        [priceCanvas, swarmCanvas].forEach((canvas) => {
+          const rect = canvas.parentElement.getBoundingClientRect();
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          canvas.width = Math.max(100, Math.floor(rect.width * dpr));
+          canvas.height = Math.max(100, Math.floor(rect.height * dpr));
+          const ctx = canvas.getContext('2d');
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        });
+      }
+
+      function drawPriceChart() {
+        const rect = priceCanvas.parentElement.getBoundingClientRect();
+        const w = rect.width;
+        const h = rect.height;
+        const ctx = priceCtx;
+        ctx.clearRect(0, 0, w, h);
+
+        const t = TICKERS[state.selectedIdx];
+        const candles = t.candles;
+        if (!candles.length) return;
+
+        const padLeft = 12;
+        const padRight = 64;
+        const padTop = 28;
+        const padBottom = 26;
+        const plotW = w - padLeft - padRight;
+        const plotH = h - padTop - padBottom;
+
+        let minP = Infinity;
+        let maxP = -Infinity;
+        candles.forEach((c) => {
+          if (c.low < minP) minP = c.low;
+          if (c.high > maxP) maxP = c.high;
+        });
+        const range = Math.max(0.01, maxP - minP);
+        minP -= range * 0.12;
+        maxP += range * 0.12;
+        const finalRange = maxP - minP;
+
+        const yOf = (p) => padTop + plotH - ((p - minP) / finalRange) * plotH;
+        const stepX = plotW / candles.length;
+
+        // Horizontal grid & price axis
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
+        ctx.lineWidth = 1;
+        ctx.font = '10px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#64748b';
+        for (let i = 0; i <= 4; i++) {
+          const y = padTop + (plotH / 4) * i;
+          ctx.beginPath();
+          ctx.moveTo(padLeft, y);
+          ctx.lineTo(w - padRight, y);
+          ctx.stroke();
+          const val = maxP - (finalRange / 4) * i;
+          ctx.fillText(val.toFixed(val > 1000 ? 0 : 2), w - padRight + 6, y + 3);
+        }
+
+        // Volume bars at bottom
+        candles.forEach((c, i) => {
+          const x = padLeft + i * stepX + stepX * 0.15;
+          const barW = Math.max(2, stepX * 0.7);
+          const barH = (c.volume / 110) * (plotH * 0.22);
+          ctx.fillStyle = c.close >= c.open ? 'rgba(0, 255, 157, 0.16)' : 'rgba(255, 42, 133, 0.16)';
+          ctx.fillRect(x, padTop + plotH - barH, barW, barH);
+        });
+
+        // Subtle glowing area fill under close prices
+        const grad = ctx.createLinearGradient(0, padTop, 0, padTop + plotH);
+        grad.addColorStop(0, 'rgba(0, 255, 157, 0.16)');
+        grad.addColorStop(1, 'rgba(0, 255, 157, 0.0)');
+        ctx.beginPath();
+        candles.forEach((c, i) => {
+          const x = padLeft + i * stepX + stepX * 0.5;
+          const y = yOf(c.close);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.lineTo(padLeft + (candles.length - 1) * stepX + stepX * 0.5, padTop + plotH);
+        ctx.lineTo(padLeft + stepX * 0.5, padTop + plotH);
+        ctx.closePath();
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        // Candles
+        candles.forEach((c, i) => {
+          const cx = padLeft + i * stepX + stepX * 0.5;
+          const up = c.close >= c.open;
+          const color = up ? '#00ff9d' : '#ff2a85';
+          ctx.strokeStyle = color;
+          ctx.fillStyle = color;
+          ctx.lineWidth = 1.2;
+
+          // Wick
+          ctx.beginPath();
+          ctx.moveTo(cx, yOf(c.high));
+          ctx.lineTo(cx, yOf(c.low));
+          ctx.stroke();
+
+          // Body
+          const bodyTop = yOf(Math.max(c.open, c.close));
+          const bodyBot = yOf(Math.min(c.open, c.close));
+          const bodyH = Math.max(2, bodyBot - bodyTop);
+          const bodyW = Math.max(2.5, stepX * 0.62);
+          ctx.save();
+          ctx.shadowColor = color;
+          ctx.shadowBlur = up ? 8 : 5;
+          ctx.fillRect(cx - bodyW / 2, bodyTop, bodyW, bodyH);
+          ctx.restore();
+        });
+
+        // EMA-9 glowing cyan line
+        ctx.save();
+        ctx.beginPath();
+        let ema = candles[0].close;
+        const k = 2 / (9 + 1);
+        candles.forEach((c, i) => {
+          ema = c.close * k + ema * (1 - k);
+          const x = padLeft + i * stepX + stepX * 0.5;
+          const y = yOf(ema);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = '#00d4ff';
+        ctx.lineWidth = 2;
+        ctx.shadowColor = '#00d4ff';
+        ctx.shadowBlur = 10;
+        ctx.stroke();
+        ctx.restore();
+
+        // Quantum Upper Band (dashed magenta)
+        ctx.save();
+        ctx.beginPath();
+        ctx.setLineDash([4, 4]);
+        candles.forEach((c, i) => {
+          const x = padLeft + i * stepX + stepX * 0.5;
+          const y = yOf(c.high + range * 0.04);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = 'rgba(232, 121, 249, 0.55)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.restore();
+
+        // AI Buy/Sell Signal Markers
+        t.signals.forEach((sig) => {
+          if (sig.idx < 0 || sig.idx >= candles.length) return;
+          const x = padLeft + sig.idx * stepX + stepX * 0.5;
+          const c = candles[sig.idx];
+          const isBuy = sig.type === 'BUY';
+          const y = isBuy ? yOf(c.low) + 12 : yOf(c.high) - 12;
+          ctx.save();
+          ctx.fillStyle = isBuy ? '#00ff9d' : '#ff2a85';
+          ctx.shadowColor = ctx.fillStyle;
+          ctx.shadowBlur = 10;
+          ctx.font = 'bold 10px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(isBuy ? '▲' : '▼', x, y);
+          ctx.restore();
+        });
+
+        // Live pulsing price line & tag
+        const last = candles[candles.length - 1];
+        const liveY = yOf(last.close);
+        ctx.save();
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = 'rgba(0, 255, 157, 0.7)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padLeft, liveY);
+        ctx.lineTo(w - padRight, liveY);
+        ctx.stroke();
+        ctx.restore();
+
+        // Live price pill on right axis
+        ctx.fillStyle = '#00ff9d';
+        ctx.fillRect(w - padRight + 2, liveY - 9, padRight - 4, 18);
+        ctx.fillStyle = '#04070d';
+        ctx.font = 'bold 10px "JetBrains Mono", monospace';
+        ctx.fillText(last.close.toFixed(last.close > 1000 ? 0 : 2), w - padRight + 6, liveY + 3.5);
+
+        // Spark particles on chart
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const p = state.particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.life -= 0.035;
+          if (p.life <= 0) {
+            state.particles.splice(i, 1);
+            continue;
+          }
+          ctx.save();
+          ctx.globalAlpha = p.life;
+          ctx.fillStyle = p.color;
+          ctx.shadowColor = p.color;
+          ctx.shadowBlur = 8;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      function spawnChartSparks(count, color) {
+        const rect = priceCanvas.parentElement.getBoundingClientRect();
+        const originX = rect.width - 74;
+        const originY = rect.height * 0.45;
+        for (let i = 0; i < count; i++) {
+          state.particles.push({
+            x: originX,
+            y: originY + (Math.random() - 0.5) * 40,
+            vx: (Math.random() - 0.5) * 4.5,
+            vy: (Math.random() - 0.5) * 4.5,
+            r: 1.5 + Math.random() * 2.5,
+            life: 1.0,
+            color: color || '#00ff9d'
+          });
+        }
+      }
+
+      // ==========================================
+      // 7. CANVAS 2: MULTI-AGENT SWARM NETWORK
+      // ==========================================
+      function getSwarmNodePositions(w, h) {
+        const cx = w / 2;
+        const cy = h / 2 - 4;
+        const rx = Math.min(w * 0.36, 150);
+        const ry = Math.min(h * 0.34, 70);
+        const nodes = { center: { x: cx, y: cy, label: 'AGI-CORE', color: '#ffffff' } };
+        AGENTS.forEach((a, i) => {
+          const angle = (Math.PI * 2 * i) / AGENTS.length - Math.PI / 2;
+          nodes[a.id] = {
+            x: cx + Math.cos(angle) * rx,
+            y: cy + Math.sin(angle) * ry,
+            label: a.name.split('-')[0],
+            color: a.color,
+            agent: a
+          };
+        });
+        return nodes;
+      }
+
+      function spawnPacket(fromId, toId, color) {
+        state.packets.push({
+          from: fromId,
+          to: toId,
+          t: 0,
+          color: color || '#00d4ff',
+          speed: MODE_CONFIG[state.mode].packetSpeed * (0.85 + Math.random() * 0.4)
+        });
+      }
+
+      function drawSwarmNetwork(ts) {
+        const rect = swarmCanvas.parentElement.getBoundingClientRect();
+        const w = rect.width;
+        const h = rect.height;
+        const ctx = swarmCtx;
+        ctx.clearRect(0, 0, w, h);
+
+        const nodes = getSwarmNodePositions(w, h);
+        const center = nodes.center;
+
+        // Rotating radar ring behind center
+        ctx.save();
+        ctx.translate(center.x, center.y);
+        ctx.rotate((ts || 0) * 0.0008);
+        ctx.strokeStyle = 'rgba(0, 212, 255, 0.16)';
+        ctx.setLineDash([6, 6]);
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 34, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        // Outer ring connections between agents
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.14)';
+        ctx.lineWidth = 1;
+        for (let i = 0; i < AGENTS.length; i++) {
+          const a = nodes[AGENTS[i].id];
+          const b = nodes[AGENTS[(i + 1) % AGENTS.length].id];
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+
+          // Spoke to center
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(center.x, center.y);
+          ctx.stroke();
+        }
+
+        // Animated data packets
+        for (let i = state.packets.length - 1; i >= 0; i--) {
+          const p = state.packets[i];
+          if (!state.paused) p.t += p.speed;
+          if (p.t >= 1) {
+            state.packets.splice(i, 1);
+            continue;
+          }
+          const n1 = nodes[p.from];
+          const n2 = nodes[p.to];
+          if (!n1 || !n2) continue;
+          const x = n1.x + (n2.x - n1.x) * p.t;
+          const y = n1.y + (n2.y - n1.y) * p.t;
+
+          ctx.save();
+          ctx.fillStyle = p.color;
+          ctx.shadowColor = p.color;
+          ctx.shadowBlur = 12;
+          ctx.beginPath();
+          ctx.arc(x, y, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Agent nodes
+        AGENTS.forEach((a) => {
+          const n = nodes[a.id];
+          if (!state.paused && a.pulse > 0) a.pulse = Math.max(0, a.pulse - 0.03);
+          const isSel = state.selectedAgentId === a.id;
+
+          if (a.pulse > 0 || isSel) {
+            ctx.save();
+            ctx.strokeStyle = a.color;
+            ctx.globalAlpha = isSel ? 0.85 : a.pulse * 0.7;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(n.x, n.y, 13 + (1 - a.pulse) * 10, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          ctx.save();
+          ctx.fillStyle = '#091120';
+          ctx.strokeStyle = a.color;
+          ctx.lineWidth = isSel ? 2.5 : 1.6;
+          ctx.shadowColor = a.color;
+          ctx.shadowBlur = isSel ? 16 : 8;
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, 11, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.fillStyle = '#e2e8f0';
+          ctx.font = 'bold 9px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(n.label, n.x, n.y + 22);
+        });
+
+        // Central Orchestrator Node
+        const pulseScale = 1 + Math.sin((ts || 0) * 0.005) * 0.06;
+        ctx.save();
+        ctx.fillStyle = '#061224';
+        ctx.strokeStyle = state.xray ? '#ffb800' : '#00ff9d';
+        ctx.lineWidth = 2.4;
+        ctx.shadowColor = state.xray ? '#ffb800' : '#00ff9d';
+        ctx.shadowBlur = 18;
+        ctx.beginPath();
+        ctx.arc(center.x, center.y, 25 * pulseScale, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = state.xray ? '#fde68a' : '#00ff9d';
+        ctx.font = 'bold 8.5px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(state.xray ? 'RANDOM' : 'AGI-CORE', center.x, center.y + 3);
+      }
+
+      // ==========================================
+      // 8. SIMULATION TICK LOOP
+      // ==========================================
+      function runMarketTick() {
+        if (state.paused) return;
+        const cfg = MODE_CONFIG[state.mode];
+        const tfMult = state.timeframe === 'Q' ? 2.0 : state.timeframe === '1M' ? 1.4 : state.timeframe === '5S' ? 1.15 : 1.0;
+
+        let selectedFlashDir = 0;
+        const randomTickerIdx = Math.floor(Math.random() * TICKERS.length);
+
+        TICKERS.forEach((t, idx) => {
+          const isSelected = idx === state.selectedIdx;
+          const upBias = cfg.bias;
+          const delta = (Math.random() - (1 - upBias)) * t.vol * tfMult;
+          const open = t.price;
+          const close = Math.max(t.basePrice * 0.4, open + delta);
+          const high = Math.max(open, close) + Math.random() * t.vol * 0.6;
+          const low = Math.min(open, close) - Math.random() * t.vol * 0.6;
+          const volume = 25 + Math.random() * 85;
+          t.price = close;
+          t.candles.push({ open, high, low, close, volume });
+          if (t.candles.length > 52) {
+            t.candles.shift();
+            t.signals.forEach((s) => { s.idx -= 1; });
+            t.signals = t.signals.filter((s) => s.idx >= 0);
+          }
+
+          if (isSelected) {
+            selectedFlashDir = close >= open ? 1 : -1;
+            if (Math.random() < 0.28) {
+              const isBuy = close >= open;
+              t.signals.push({ idx: t.candles.length - 1, type: isBuy ? 'BUY' : 'SELL', price: close });
+              const pnl = (180 + Math.random() * 2400) * (state.mode === 'overdrive' ? 2.5 : 1);
+              const execAgent = AGENTS[Math.floor(Math.random() * AGENTS.length)];
+              execAgent.pulse = 1.0;
+              prependExecution(execAgent, isBuy ? 'LONG' : 'ARB', close, pnl);
+              updateKPIs(pnl);
+              spawnChartSparks(10, isBuy ? '#00ff9d' : '#00d4ff');
+              playBlip(isBuy ? 740 : 520, 0.06, 'triangle', 0.025);
+
+              elKpiEquityCard.classList.add('panel-pulse-green');
+              setTimeout(() => elKpiEquityCard.classList.remove('panel-pulse-green'), 260);
+            }
+          }
+        });
+
+        // Random swarm chatter packets
+        const a1 = AGENTS[Math.floor(Math.random() * AGENTS.length)];
+        const a2 = AGENTS[Math.floor(Math.random() * AGENTS.length)];
+        spawnPacket(a1.id, Math.random() < 0.65 ? 'center' : a2.id, a1.color);
+
+        // Update agent loads
+        AGENTS.forEach((a) => {
+          a.load = Math.min(99, Math.max(68, a.load + Math.floor((Math.random() - 0.48) * 7)));
+        });
+
+        renderWatchlist(randomTickerIdx, Math.random() < 0.65 ? 1 : -1);
+        renderOrderBook();
+        renderTickerBar();
+        updateChartHeader(selectedFlashDir);
+        renderAgentCards();
+      }
+
+      function triggerMegaPump() {
+        const t = TICKERS[state.selectedIdx];
+        const jump = t.vol * (state.mode === 'overdrive' ? 5.5 : 3.8);
+        const open = t.price;
+        const close = open + jump;
+        t.price = close;
+        t.candles.push({
+          open,
+          high: close + t.vol * 0.8,
+          low: open - t.vol * 0.2,
+          close,
+          volume: 108
+        });
+        if (t.candles.length > 52) {
+          t.candles.shift();
+          t.signals.forEach((s) => { s.idx -= 1; });
+          t.signals = t.signals.filter((s) => s.idx >= 0);
+        }
+        t.signals.push({ idx: t.candles.length - 1, type: 'BUY', price: close });
+
+        // Burst packets from all 6 agents to center
+        AGENTS.forEach((a) => {
+          a.pulse = 1.0;
+          a.load = 99;
+          spawnPacket(a.id, 'center', a.color);
+          spawnPacket('center', a.id, '#00ff9d');
+        });
+
+        const megaPnl = 14800 + Math.random() * 28000;
+        updateKPIs(megaPnl);
+        prependExecution(AGENTS[5], 'LONG', close, megaPnl);
+        spawnChartSparks(28, '#00ff9d');
+
+        appendAgentLog(
+          'sniper',
+          state.xray
+            ? `🚨「AI一斉エントリー」ボタンが押されたので、株価を強制的に +${jump.toFixed(2)} 上げて残高に +${fmtMoney(megaPnl)} 足しました！`
+            : `⚡ 全6エージェント完全合意 (100.0%)！${t.symbol} へ超高速レバレッジ一斉投入完了 → 確定利益 +${fmtMoney(megaPnl)}`
+        );
+
+        // Visual flash & shake
+        elChartPanel.classList.add('panel-pulse-green', 'pump-shake');
+        elSwarmPanel.classList.add('panel-pulse-cyan');
+        setTimeout(() => {
+          elChartPanel.classList.remove('panel-pulse-green', 'pump-shake');
+          elSwarmPanel.classList.remove('panel-pulse-cyan');
+        }, 650);
+
+        playBlip(880, 0.12, 'sawtooth', 0.04);
+        setTimeout(() => playBlip(1174, 0.16, 'triangle', 0.04), 90);
+
+        showToast(
+          state.xray ? '🕵️ 演出爆益トリガー作動' : `⚡ AI SWARM CONSENSUS EXECUTED`,
+          `${t.symbol} @ ${fmtMoney(close)} | SIM PnL +${fmtMoney(megaPnl)}`,
+          state.xray ? 'amber' : 'green'
+        );
+
+        renderWatchlist(state.selectedIdx, 1);
+        renderOrderBook();
+        renderTickerBar();
+        updateChartHeader(1);
+        renderAgentCards();
+      }
+
+      // ==========================================
+      // 9. TIMERS & ANIMATION LOOP
+      // ==========================================
+      function restartTimers() {
+        if (state.tickTimer) clearInterval(state.tickTimer);
+        if (state.logTimer) clearInterval(state.logTimer);
+        const cfg = MODE_CONFIG[state.mode];
+        state.tickTimer = setInterval(runMarketTick, cfg.tickMs);
+        state.logTimer = setInterval(() => {
+          if (!state.paused) appendAgentLog();
+        }, cfg.logMs);
+      }
+
+      function animate(ts) {
+        drawPriceChart();
+        drawSwarmNetwork(ts);
+        state.rafId = requestAnimationFrame(animate);
+      }
+
+      // ==========================================
+      // 10. EVENT LISTENERS
+      // ==========================================
+      // Watchlist click delegation
+      elWatchlist.addEventListener('click', (e) => {
+        const btn = e.target.closest('.watch-item');
+        if (!btn) return;
+        const idx = Number(btn.dataset.idx);
+        if (Number.isNaN(idx)) return;
+        state.selectedIdx = idx;
+        playBlip(620, 0.05, 'sine', 0.025);
+        renderWatchlist();
+        renderOrderBook();
+        updateChartHeader();
+      });
+
+      // Agent card click delegation
+      elAgentCards.addEventListener('click', (e) => {
+        const card = e.target.closest('.agent-card');
+        if (!card) return;
+        const id = card.dataset.agent;
+        state.selectedAgentId = state.selectedAgentId === id ? null : id;
+        const agent = AGENTS.find((a) => a.id === id);
+        if (agent) {
+          agent.pulse = 1.0;
+          spawnPacket('center', agent.id, agent.color);
+          spawnPacket(agent.id, 'center', '#00ff9d');
+          playBlip(680, 0.07, 'sine', 0.03);
+          appendAgentLog(
+            agent.id,
+            state.xray
+              ? `${agent.name} をクリックしました（実態：${agent.realRole}）。ピング演出だけ飛ばしています。`
+              : `手動オーバードライブ指令を受信。${TICKERS[state.selectedIdx].symbol} の深層ニューラル解析を再ブースト中…`
+          );
+        }
+        renderAgentCards();
+      });
+
+      // Click on Swarm Canvas to ping nearest agent
+      swarmCanvas.addEventListener('click', (e) => {
+        const rect = swarmCanvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const nodes = getSwarmNodePositions(rect.width, rect.height);
+        let closest = null;
+        let minDist = 34;
+        AGENTS.forEach((a) => {
+          const n = nodes[a.id];
+          const d = Math.hypot(x - n.x, y - n.y);
+          if (d < minDist) {
+            minDist = d;
+            closest = a;
+          }
+        });
+        if (closest) {
+          state.selectedAgentId = closest.id;
+          closest.pulse = 1.0;
+          spawnPacket(closest.id, 'center', closest.color);
+          playBlip(720, 0.06, 'sine', 0.03);
+          appendAgentLog(
+            closest.id,
+            state.xray
+              ? `ノード ${closest.name} をタップ。ただのCanvasの円ですが、光るとすごそうに見えます。`
+              : `ノード ${closest.name} に直接同期完了。量子シグナルを増幅送信しました。`
+          );
+          renderAgentCards();
+        }
+      });
+
+      // Mode buttons
+      document.querySelectorAll('.mode-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.mode = btn.dataset.mode;
+          document.querySelectorAll('.mode-btn').forEach((b) => {
+            const active = b.dataset.mode === state.mode;
+            b.className = active
+              ? 'mode-btn px-2 py-1 rounded-md bg-cyan-500/25 text-cyan-200 border border-cyan-400/40 font-bold transition'
+              : 'mode-btn px-2 py-1 rounded-md text-slate-300 hover:text-white transition';
+          });
+          restartTimers();
+          playBlip(state.mode === 'overdrive' ? 920 : 600, 0.08, 'triangle', 0.03);
+          showToast(
+            `演出モード変更: ${MODE_CONFIG[state.mode].label}`,
+            state.mode === 'overdrive' ? 'ピカピカ速度MAX・爆益バイアス極限！' : '更新速度とエージェント稼働感を調整しました。',
+            'green'
+          );
+        });
+      });
+
+      // Timeframe buttons
+      document.querySelectorAll('.tf-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.timeframe = btn.dataset.tf;
+          document.querySelectorAll('.tf-btn').forEach((b) => {
+            const active = b.dataset.tf === state.timeframe;
+            b.className = active
+              ? 'tf-btn px-2 py-1 rounded bg-cyan-500/25 text-cyan-200 font-bold'
+              : 'tf-btn px-2 py-1 rounded text-slate-400 hover:text-white';
+          });
+          playBlip(580, 0.05, 'sine', 0.02);
+        });
+      });
+
+      // Mega Pump button
+      document.getElementById('btn-pump').addEventListener('click', triggerMegaPump);
+
+      // X-Ray / Reality Check toggle
+      document.getElementById('btn-xray').addEventListener('click', () => {
+        state.xray = !state.xray;
+        document.body.classList.toggle('xray-mode', state.xray);
+        document.getElementById('xray-banner').classList.toggle('hidden', !state.xray);
+        document.getElementById('xray-label').textContent = state.xray ? '種明かし: ON' : '種明かし: OFF';
+        document.getElementById('header-subtitle').textContent = state.xray
+          ? 'REALITY CHECK: 100% FRONTEND VISUAL MOCK • MATH.RANDOM() + CSS GLOW ONLY'
+          : 'AUTONOMOUS 6-AGENT NEURAL ARBITRAGE ENGINE • ZERO-LATENCY EXECUTION';
+        playBlip(state.xray ? 420 : 760, 0.09, 'square', 0.025);
+        appendAgentLog(
+          'quant',
+          state.xray
+            ? '🕵️ 種明かしモードON：裏側では何も推論もトレードもしていません！'
+            : '⚡ ステルス演出モード復帰：量子マルチエージェント推論（という設定）を再開。'
+        );
+        renderAgentCards();
+        updateChartHeader();
+      });
+
+      // Sound toggle
+      document.getElementById('btn-sound').addEventListener('click', (e) => {
+        state.sound = !state.sound;
+        e.currentTarget.textContent = state.sound ? '🔊 音ON' : '🔇 音OFF';
+        e.currentTarget.classList.toggle('text-cyan-300', state.sound);
+        e.currentTarget.classList.toggle('border-cyan-400/50', state.sound);
+        if (state.sound) playBlip(880, 0.08, 'sine', 0.03);
+      });
+
+      // Pause toggle
+      document.getElementById('btn-pause').addEventListener('click', (e) => {
+        state.paused = !state.paused;
+        e.currentTarget.textContent = state.paused ? '▶ 再開' : '⏸ 停止';
+        elTickerTrack.classList.toggle('paused', state.paused);
+        document.getElementById('live-ping').classList.toggle('hidden', state.paused);
+        document.getElementById('live-dot').className = state.paused
+          ? 'relative inline-flex rounded-full h-3 w-3 bg-amber-400'
+          : 'relative inline-flex rounded-full h-3 w-3 bg-emerald-400';
+      });
+
+      // Clear log button
+      document.getElementById('btn-clear-log').addEventListener('click', () => {
+        elAgentLog.innerHTML = '';
+        appendAgentLog('oracle', state.xray ? 'ログを消去しました（すぐまた乱数ログが流れます）。' : 'ニューラル・ストリームをリセットしました。');
+      });
+
+      window.addEventListener('resize', resizeCanvases);
+
+      // ==========================================
+      // 11. BOOT SEQUENCE
+      // ==========================================
+      window.addEventListener('load', () => {
+        seedCandles();
+        resizeCanvases();
+        renderTickerBar();
+        renderWatchlist();
+        renderOrderBook();
+        renderAgentCards();
+        renderGpuBars();
+        updateChartHeader();
+
+        // Initial seed logs & executions so it looks alive immediately
+        appendAgentLog('scout', 'マルチエージェント・スウォーム初期化完了。全6ノード同期率 99.98%。');
+        appendAgentLog('quant', 'NVDA-X / AGI-USD の量子ボラティリティ曲面をリアルタイム監視中…');
+        prependExecution(AGENTS[5], 'LONG', TICKERS[0].price, 3420.50);
+        prependExecution(AGENTS[2], 'LONG', TICKERS[0].price - 1.4, 1890.20);
+
+        restartTimers();
+        state.rafId = requestAnimationFrame(animate);
+      });
+    })();
+  </script>
+</body>
+</html>
